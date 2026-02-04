@@ -1,0 +1,88 @@
+{
+  "_comment": "ArmaBattles Stats - Två-VPS Setup",
+  "_comment2": "Detta är config för VPS 1 (Arma Server) som skickar till VPS 2 (Web Server)",
+  
+  "server": {
+    "id": 1,
+    "name": "ArmaBattles Server #1",
+    "host": "127.0.0.1",
+    "queryPort": 2001,
+    "rconPort": 2302,
+    "rconPassword": "your_rcon_password",
+    "logReaderMode": "tail",
+    "logDir": "/home/steam/.local/share/ArmaReforgerServer/profile/logs"
+  },
+  
+  "api": {
+    "enabled": true,
+    "baseUrl": "https://armabattles.se/api",
+    "apiKey": "your_laravel_api_token_here",
+    "endpoints": {
+      "playerStats": "/player-stats",
+      "kills": "/kills",
+      "deaths": "/deaths",
+      "basesCaptures": "/bases-captured",
+      "serverStatus": "/server-status"
+    },
+    "_comment": "API skickar data till VPS 2 (Web Server)"
+  },
+  
+  "database": {
+    "enabled": true,
+    "dialect": "postgresql",
+    "host": "armabattles.se",
+    "port": 5432,
+    "username": "armabattles",
+    "password": "your_database_password",
+    "database": "armabattles_stats",
+    "_comment": "Remote databas på VPS 2. Sätt enabled: false om du endast vill använda API.",
+    "_alternative": "För lokal backup-databas på VPS 1, sätt host: 'localhost' och installera PostgreSQL lokalt"
+  },
+  
+  "plugins": [
+    {
+      "plugin": "DBLog",
+      "disabled": false,
+      "options": {
+        "interval": 1
+      },
+      "_comment": "Loggar spelare till databas varje minut"
+    },
+    {
+      "plugin": "LogParser",
+      "disabled": false,
+      "options": {
+        "parseKills": true,
+        "parseDeaths": true,
+        "parseBasesCaptures": true,
+        "parseConnections": true
+      },
+      "_comment": "Parsar server logs för events"
+    },
+    {
+      "plugin": "APISync",
+      "disabled": false,
+      "options": {
+        "interval": 5,
+        "syncPlayerStats": true,
+        "syncKills": true,
+        "syncServerStatus": true
+      },
+      "_comment": "Synkar data till Laravel API var 5:e minut"
+    }
+  ],
+  
+  "consoleLogLevel": "info",
+  "outputLogLevel": "info",
+  
+  "_setup_instructions": [
+    "1. Sätt upp VPS 2 (Web Server) FÖRST enligt TWO-VPS-SETUP.md",
+    "2. Skapa databas och API endpoints på VPS 2",
+    "3. Generera API token i Laravel",
+    "4. Uppdatera 'apiKey' och 'database.password' i denna config",
+    "5. Ändra 'database.host' och 'api.baseUrl' till din faktiska domän",
+    "6. Installera denna app på VPS 1 (Arma Server)",
+    "7. npm install && npm start",
+    "Se TWO-VPS-SETUP.md för fullständig guide!"
+  ]
+}

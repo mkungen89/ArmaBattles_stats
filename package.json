@@ -1,0 +1,26 @@
+{
+  "name": "armabattles-stats",
+  "version": "1.0.0",
+  "description": "Arma Reforger statistics collector for ArmaBattles - Modified from ReforgerJS",
+  "main": "index.js",
+  "scripts": {
+    "start": "node index.js",
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "keywords": [
+    "arma",
+    "reforger",
+    "stats",
+    "armabattles"
+  ],
+  "author": "ArmaBattles (Modified from ZSU-GG-Reforger/ReforgerJS)",
+  "license": "BSL-1.0",
+  "dependencies": {
+    "axios": "^1.6.0",
+    "mysql2": "^3.6.0",
+    "pg": "^8.11.0",
+    "tail": "^2.2.6",
+    "gamedig": "^4.2.0",
+    "dotenv": "^16.3.1"
+  }
+}

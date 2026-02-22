@@ -42,7 +42,7 @@ class APIClient {
       (error) => {
         if (error.response) {
           this.logger.error(`API Error: ${error.response.status} - ${error.response.statusText}`);
-          this.logger.verbose('Error data:', error.response.data);
+          this.logger.error('Error details:', JSON.stringify(error.response.data));
         } else {
           this.logger.error('API Error:', error.message);
         }

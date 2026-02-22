@@ -21,6 +21,7 @@ const Database = require('./core/database');
 const APIClient = require('./core/api-client');
 const LogReader = require('./core/log-reader');
 const ServerQuery = require('./core/server-query');
+const RconClient = require('./core/rcon-client');
 
 // Initialize logger
 const logger = new Logger(config.consoleLogLevel, config.outputLogLevel);
@@ -35,6 +36,7 @@ class ArmaBattlesStats extends EventEmitter {
     this.apiClient = null;
     this.logReader = null;
     this.serverQuery = null;
+    this.rconClient = null;
     this.plugins = new Map();
     
     logger.info('Initializing ArmaBattles Stats Collector...');
@@ -68,6 +70,32 @@ class ArmaBattlesStats extends EventEmitter {
         this.config.server.queryPort,
         this.logger
       );
+
+      // Initialize RCON client
+      if (this.config.server.rconPort && this.config.server.rconPassword) {
+        this.rconClient = new RconClient(
+          this.config.server.host,
+          this.config.server.rconPort,
+          this.config.server.rconPassword,
+          this.logger
+        );
+
+        try {
+          await this.rconClient.connect();
+          logger.info('RCON client connected successfully');
+
+          // Forward RCON events
+          this.rconClient.on('serverMessage', (msg) => this.emit('rconMessage', msg));
+          this.rconClient.on('playerConnect', (msg) => this.emit('rconPlayerConnect', msg));
+          this.rconClient.on('playerDisconnect', (msg) => this.emit('rconPlayerDisconnect', msg));
+          this.rconClient.on('chatMessage', (msg) => this.emit('rconChatMessage', msg));
+          this.rconClient.on('disconnected', () => logger.warn('RCON disconnected'));
+          this.rconClient.on('reconnected', () => logger.info('RCON reconnected'));
+        } catch (error) {
+          logger.warn('RCON connection failed:', error.message);
+          logger.warn('RCON features will be unavailable');
+        }
+      }
 
       // Load plugins
       await this.loadPlugins();
@@ -142,6 +170,11 @@ class ArmaBattlesStats extends EventEmitter {
     // Close database connection
     if (this.database) {
       await this.database.disconnect();
+    }
+
+    // Disconnect RCON
+    if (this.rconClient) {
+      this.rconClient.disconnect();
     }
 
     // Stop log reader

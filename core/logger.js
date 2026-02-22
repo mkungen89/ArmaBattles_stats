@@ -15,8 +15,8 @@ const LOG_LEVELS = {
 
 class Logger {
   constructor(consoleLevel = 'info', fileLevel = 'info') {
-    this.consoleLevel = LOG_LEVELS[consoleLevel] || LOG_LEVELS.info;
-    this.fileLevel = LOG_LEVELS[fileLevel] || LOG_LEVELS.info;
+    this.consoleLevel = consoleLevel in LOG_LEVELS ? LOG_LEVELS[consoleLevel] : LOG_LEVELS.info;
+    this.fileLevel = fileLevel in LOG_LEVELS ? LOG_LEVELS[fileLevel] : LOG_LEVELS.info;
     
     // Create logs directory
     this.logsDir = path.join(__dirname, '../logs');

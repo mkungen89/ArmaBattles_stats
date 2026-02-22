@@ -4,6 +4,7 @@ package-lock.json
 
 # Configuration
 config.json
+config.two-vps.json
 .env
 
 # Logs

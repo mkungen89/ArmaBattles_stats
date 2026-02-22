@@ -9,22 +9,27 @@ class LogParser {
     this.options = options;
     this.logger = app.logger;
     
-    // Regular expressions for parsing different events
+    // Regular expressions for parsing different events - Arma Reforger format
     this.patterns = {
-      // Kill event: Player X killed Player Y with Weapon Z
+      // Kill event: various formats
       kill: /killed.*by.*with/i,
-      
-      // Player connection
-      connect: /Player.*connected|joined/i,
-      disconnect: /Player.*disconnected|left/i,
-      
+
+      // Player connection - BattlEye format: 'Player #0 ExiliM (IP:port) connected'
+      connect: /Player\s*#\d+\s+(.+?)\s+\([^)]+\)\s+connected/i,
+      // Alternative: NETWORK log format
+      connectAlt: /Creating player:.*Name=(.+)/i,
+
+      // Player disconnection
+      disconnect: /Player\s*#\d+\s+(.+?)\s+disconnected/i,
+      disconnectAlt: /Player.*disconnected/i,
+
       // Base capture (Campaign mode)
       baseCapture: /captured|seized|taken.*base/i,
-      
-      // Server stats
+
+      // Server stats - Arma Reforger format
       fps: /FPS:\s*(\d+\.?\d*)/i,
-      memory: /Memory:\s*(\d+\.?\d*)\s*MB/i,
-      players: /Players:\s*(\d+)\/(\d+)/i
+      memory: /Mem:\s*(\d+)/i,
+      players: /Player:\s*(\d+)/i
     };
   }
 
@@ -37,6 +42,11 @@ class LogParser {
 
   parseLine(line) {
     try {
+      // Debug: log all lines containing interesting keywords
+      if (line.includes('connected') || line.includes('Creating player') || line.includes('killed')) {
+        this.logger.verbose(`LOG LINE: ${line.substring(0, 150)}`);
+      }
+
       // Parse kills
       if (this.options.parseKills && this.patterns.kill.test(line)) {
         const killData = this.parseKill(line);
@@ -47,18 +57,32 @@ class LogParser {
 
       // Parse connections
       if (this.options.parseConnections) {
-        if (this.patterns.connect.test(line)) {
-          const connectData = this.parseConnection(line);
-          if (connectData) {
-            this.app.emit('playerConnect', connectData);
-          }
+        // Try main pattern first, then alternative
+        let connectMatch = line.match(this.patterns.connect);
+        if (!connectMatch) {
+          connectMatch = line.match(this.patterns.connectAlt);
         }
-        
-        if (this.patterns.disconnect.test(line)) {
-          const disconnectData = this.parseDisconnection(line);
-          if (disconnectData) {
-            this.app.emit('playerDisconnect', disconnectData);
-          }
+
+        if (connectMatch) {
+          const playerName = connectMatch[1].trim();
+          this.logger.info(`Player connected: ${playerName}`);
+          this.app.emit('playerConnect', {
+            playerName: playerName,
+            timestamp: Date.now(),
+            rawLine: line
+          });
+        }
+
+        // Check for disconnect
+        let disconnectMatch = line.match(this.patterns.disconnect);
+        if (disconnectMatch) {
+          const playerName = disconnectMatch[1].trim();
+          this.logger.info(`Player disconnected: ${playerName}`);
+          this.app.emit('playerDisconnect', {
+            playerName: playerName,
+            timestamp: Date.now(),
+            rawLine: line
+          });
         }
       }
 
